@@ -232,57 +232,91 @@ class _PatientDetailScreenState extends ConsumerState<PatientDetailScreen> {
 
                 // Treatment Photos Section Header
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        const Text(
-                          'Treatment Photos',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
-                            letterSpacing: -0.2,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: AppColors.primaryLight,
-                            borderRadius: AppDimensions.roundedSm,
-                          ),
-                          child: Text(
-                            '${photos.length}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.primaryDark,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (photos.length >= 2) ...[
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.compare_arrows_rounded, size: 16),
-                        label: const Text('Compare Progress', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(0, 34),
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                          foregroundColor: AppColors.primary,
-                          side: const BorderSide(color: AppColors.primary, width: 1.0),
-                        ),
-                        onPressed: () {
-                          context.push(
-                            '/photos/compare',
-                            extra: {'patient': patient, 'photos': photos},
-                          );
-                        },
+                    const Text(
+                      'Treatment Photos',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                        letterSpacing: -0.2,
                       ),
-                    ],
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryLight,
+                        borderRadius: AppDimensions.roundedSm,
+                      ),
+                      child: Text(
+                        '${photos.length}',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primaryDark,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
+                if (photos.isNotEmpty) ...[
+                  const SizedBox(height: AppDimensions.sm),
+                  Row(
+                    children: [
+                      if (photos.length >= 2) ...[
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            icon: const Icon(Icons.compare_arrows_rounded, size: 16),
+                            label: const Text(
+                              'Compare (Atas/Bawah)',
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 38),
+                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                              foregroundColor: AppColors.primary,
+                              side: const BorderSide(color: AppColors.primary, width: 1.0),
+                            ),
+                            onPressed: () {
+                              context.push(
+                                '/photos/compare',
+                                extra: {'patient': patient, 'photos': photos},
+                              );
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: AppDimensions.sm),
+                      ],
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          icon: const Icon(Icons.picture_as_pdf_rounded, size: 16),
+                          label: const Text(
+                            'Evaluasi (PDF)',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 38),
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            foregroundColor: AppColors.primaryDark,
+                            backgroundColor: AppColors.primaryLight,
+                            side: const BorderSide(color: AppColors.primary, width: 1.0),
+                          ),
+                          onPressed: () {
+                            context.push(
+                              '/photos/evaluate',
+                              extra: {'patient': patient, 'photos': photos},
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: AppDimensions.sm),
 
                 // Photo Gallery

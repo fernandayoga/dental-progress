@@ -13,6 +13,7 @@ import '../features/photos/domain/photo_model.dart';
 import '../features/photos/presentation/add_photo_screen.dart';
 import '../features/photos/presentation/photo_comparison_screen.dart';
 import '../features/photos/presentation/photo_detail_screen.dart';
+import '../features/photos/presentation/photo_evaluation_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
 import 'scaffold_with_nav_bar.dart';
 
@@ -150,6 +151,19 @@ final routerProvider = Provider<GoRouter>((ref) {
             photos: photos,
             initialPhotoA: extra['photoA'] as PhotoModel?,
             initialPhotoB: extra['photoB'] as PhotoModel?,
+          );
+        },
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: '/photos/evaluate',
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>;
+          final patient = extra['patient'] as PatientModel;
+          final photos = extra['photos'] as List<PhotoModel>;
+          return PhotoEvaluationScreen(
+            patient: patient,
+            photos: photos,
           );
         },
       ),
