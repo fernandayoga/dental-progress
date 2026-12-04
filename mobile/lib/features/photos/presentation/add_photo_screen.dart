@@ -14,7 +14,9 @@ import '../../../shared/widgets/loading_view.dart';
 import '../../../shared/widgets/patient_avatar.dart';
 import '../../patients/domain/patient_model.dart';
 import '../../patients/presentation/patients_controller.dart';
+import 'dental_camera_screen.dart';
 import 'photos_controller.dart';
+import 'widgets/dental_frame_overlay.dart';
 
 class AddPhotoScreen extends ConsumerStatefulWidget {
   final String patientId;
@@ -39,6 +41,7 @@ class _AddPhotoScreenState extends ConsumerState<AddPhotoScreen> {
   DateTime _documentationDate = DateTime.now();
   String _selectedCategory = 'Frontal Smile';
   bool _isUploading = false;
+  bool _showPreviewGuide = false;
 
   final List<String> _categories = [
     'Frontal Smile',
@@ -48,6 +51,7 @@ class _AddPhotoScreenState extends ConsumerState<AddPhotoScreen> {
     'Left Lateral',
     'Panoramic X-Ray',
     'Cephalometric',
+    'PasFoto',
     'Other',
   ];
 
@@ -57,7 +61,34 @@ class _AddPhotoScreenState extends ConsumerState<AddPhotoScreen> {
     super.dispose();
   }
 
+  Future<void> _openDentalCamera() async {
+    final result = await Navigator.of(context).push<DentalCameraResult>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => DentalCameraScreen(initialCategory: _selectedCategory),
+      ),
+    );
+
+    if (result != null && mounted) {
+      setState(() {
+        _selectedFile = result.file;
+        _fileBytes = result.bytes;
+        if (result.selectedCategory != null &&
+            _categories.contains(result.selectedCategory)) {
+          _selectedCategory = result.selectedCategory!;
+        }
+        _showPreviewGuide = _selectedCategory == 'Upper Occlusal' ||
+            _selectedCategory == 'Lower Occlusal';
+      });
+    }
+  }
+
   Future<void> _pickImage(ImageSource source) async {
+    if (source == ImageSource.camera) {
+      await _openDentalCamera();
+      return;
+    }
+
     try {
       final file = await _picker.pickImage(
         source: source,
@@ -163,11 +194,13 @@ class _AddPhotoScreenState extends ConsumerState<AddPhotoScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final patientAsync = ref.watch(patientDetailProvider(widget.patientId));
-    final patient = widget.patient ?? patientAsync.valueOrNull;
+    final patientAsync = widget.patient == null
+        ? ref.watch(patientDetailProvider(widget.patientId))
+        : null;
+    final patient = widget.patient ?? patientAsync?.valueOrNull;
 
     if (patient == null) {
-      if (patientAsync.isLoading) {
+      if (patientAsync != null && patientAsync.isLoading) {
         return const Scaffold(
           body: LoadingView(message: 'Loading patient information...'),
         );
@@ -175,7 +208,7 @@ class _AddPhotoScreenState extends ConsumerState<AddPhotoScreen> {
       return Scaffold(
         appBar: AppBar(title: const Text('Add Progress Photo')),
         body: ErrorStateView(
-          message: patientAsync.error?.toString() ?? 'Unable to load patient record.',
+          message: patientAsync?.error?.toString() ?? 'Unable to load patient record.',
           onRetry: () => ref.invalidate(patientDetailProvider(widget.patientId)),
         ),
       );
@@ -234,7 +267,7 @@ class _AddPhotoScreenState extends ConsumerState<AddPhotoScreen> {
                   color: AppColors.surface,
                   borderRadius: AppDimensions.roundedMd,
                   border: Border.all(
-                    color: AppColors.primary.withOpacity(0.3),
+                    color: AppColors.primary.withValues(alpha: 0.3),
                     width: 1.5,
                   ),
                 ),
@@ -259,34 +292,52 @@ class _AddPhotoScreenState extends ConsumerState<AddPhotoScreen> {
                       style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
                     ),
                     const SizedBox(height: 3),
-                    const Text(
-                      'High-resolution clinical alignment photo',
-                      style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                    Text(
+                      (_selectedCategory == 'Upper Occlusal' ||
+                              _selectedCategory == 'Lower Occlusal')
+                          ? 'Frame lengkung gigi $_selectedCategory aktif di kamera'
+                          : (_selectedCategory == 'PasFoto'
+                              ? 'Frame PasFoto 3:4 aktif di kamera'
+                              : 'High-resolution clinical alignment photo'),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: (_selectedCategory == 'Upper Occlusal' ||
+                                _selectedCategory == 'Lower Occlusal' ||
+                                _selectedCategory == 'PasFoto')
+                            ? AppColors.primaryDark
+                            : AppColors.textSecondary,
+                        fontWeight: (_selectedCategory == 'Upper Occlusal' ||
+                                _selectedCategory == 'Lower Occlusal' ||
+                                _selectedCategory == 'PasFoto')
+                            ? FontWeight.w600
+                            : FontWeight.w400,
+                      ),
+                      textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: AppDimensions.md),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        SizedBox(
-                          width: 140,
-                          child: AppButton(
-                            label: 'Camera',
-                            icon: Icons.camera_alt_rounded,
-                            variant: AppButtonVariant.primary,
-                            onPressed: () => _pickImage(ImageSource.camera),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: AppDimensions.md),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: AppButton(
+                              label: 'Camera',
+                              icon: Icons.camera_alt_rounded,
+                              variant: AppButtonVariant.primary,
+                              onPressed: () => _pickImage(ImageSource.camera),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: AppDimensions.md),
-                        SizedBox(
-                          width: 140,
-                          child: AppButton(
-                            label: 'Gallery',
-                            icon: Icons.photo_library_rounded,
-                            variant: AppButtonVariant.secondary,
-                            onPressed: () => _pickImage(ImageSource.gallery),
+                          const SizedBox(width: AppDimensions.sm),
+                          Expanded(
+                            child: AppButton(
+                              label: 'Gallery',
+                              icon: Icons.photo_library_rounded,
+                              variant: AppButtonVariant.secondary,
+                              onPressed: () => _pickImage(ImageSource.gallery),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -305,20 +356,46 @@ class _AddPhotoScreenState extends ConsumerState<AddPhotoScreen> {
                   fit: StackFit.expand,
                   children: [
                     Image.memory(_fileBytes!, fit: BoxFit.contain),
+                    if (_showPreviewGuide)
+                      DentalFrameOverlay(
+                        category: _selectedCategory,
+                        dimOutside: false,
+                        showLabels: false,
+                      ),
                     Positioned(
                       top: 10,
                       right: 10,
                       child: Container(
                         decoration: BoxDecoration(
-                          color: Colors.black.withOpacity(0.7),
+                          color: Colors.black.withValues(alpha: 0.7),
                           borderRadius: AppDimensions.roundedSm,
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             IconButton(
+                              icon: Icon(
+                                Icons.grid_on_rounded,
+                                color: _showPreviewGuide
+                                    ? const Color(0xFF2DD4BF)
+                                    : Colors.white,
+                                size: 18,
+                              ),
+                              tooltip: 'Toggle Frame Gigi',
+                              onPressed: () {
+                                setState(() {
+                                  _showPreviewGuide = !_showPreviewGuide;
+                                });
+                              },
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.camera_alt_rounded, color: Colors.white, size: 18),
+                              tooltip: 'Foto Ulang',
+                              onPressed: () => _pickImage(ImageSource.camera),
+                            ),
+                            IconButton(
                               icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 18),
-                              tooltip: 'Retake',
+                              tooltip: 'Ganti dari Galeri',
                               onPressed: () => _pickImage(ImageSource.gallery),
                             ),
                             IconButton(
@@ -328,6 +405,7 @@ class _AddPhotoScreenState extends ConsumerState<AddPhotoScreen> {
                                 setState(() {
                                   _selectedFile = null;
                                   _fileBytes = null;
+                                  _showPreviewGuide = false;
                                 });
                               },
                             ),
