@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/utils/date_formatter.dart';
+import '../../../shared/widgets/clinical_network_image.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../patients/domain/patient_model.dart';
@@ -101,11 +101,15 @@ class _PhotoComparisonScreenState extends ConsumerState<PhotoComparisonScreen> {
                     return ListTile(
                       leading: ClipRRect(
                         borderRadius: AppDimensions.roundedSm,
-                        child: CachedNetworkImage(
-                          imageUrl: photo.imageUrl,
+                        child: SizedBox(
                           width: 44,
                           height: 44,
-                          fit: BoxFit.cover,
+                          child: ClinicalNetworkImage(
+                            imageUrl: photo.imageUrl,
+                            fit: BoxFit.cover,
+                            cacheWidth: 200,
+                            errorIconSize: 20,
+                          ),
                         ),
                       ),
                       title: Text(
@@ -162,6 +166,8 @@ class _PhotoComparisonScreenState extends ConsumerState<PhotoComparisonScreen> {
       appBar: AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
+        iconTheme: const IconThemeData(color: Colors.white, size: 22),
+        actionsIconTheme: const IconThemeData(color: Colors.white, size: 22),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -385,31 +391,13 @@ class _ComparisonPane extends StatelessWidget {
               InteractiveViewer(
                 minScale: 1.0,
                 maxScale: 4.0,
-                child: photo.imageUrl.isEmpty
-                    ? const Center(
-                        child: Icon(
-                          Icons.image_not_supported_outlined,
-                          color: Colors.white38,
-                          size: 36,
-                        ),
-                      )
-                    : CachedNetworkImage(
-                        imageUrl: photo.imageUrl,
-                        fit: BoxFit.contain,
-                        placeholder: (_, __) => const Center(
-                          child: CircularProgressIndicator(
-                            color: Colors.white,
-                            strokeWidth: 2,
-                          ),
-                        ),
-                        errorWidget: (_, __, ___) => const Center(
-                          child: Icon(
-                            Icons.broken_image_rounded,
-                            color: Colors.white38,
-                            size: 36,
-                          ),
-                        ),
-                      ),
+                child: ClinicalNetworkImage(
+                  imageUrl: photo.imageUrl,
+                  fit: BoxFit.contain,
+                  placeholderColor: Colors.black,
+                  iconColor: Colors.white38,
+                  errorIconSize: 36,
+                ),
               ),
               IgnorePointer(
                 child: _DentistWatermarkOverlay(dentistName: dentistName),

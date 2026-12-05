@@ -1,13 +1,17 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:dental_progress/core/utils/validators.dart';
 import 'package:dental_progress/features/auth/data/auth_repository.dart';
 import 'package:dental_progress/features/auth/domain/dentist_model.dart';
 import 'package:dental_progress/features/patients/domain/patient_model.dart';
 import 'package:dental_progress/features/photos/data/evaluation_pdf_service.dart';
+import 'package:dental_progress/features/photos/data/photo_repository.dart';
 import 'package:dental_progress/features/photos/domain/photo_model.dart';
 import 'package:dental_progress/features/photos/presentation/add_photo_screen.dart';
 import 'package:dental_progress/features/photos/presentation/photo_comparison_screen.dart';
+import 'package:dental_progress/features/photos/presentation/photo_detail_screen.dart';
 import 'package:dental_progress/features/photos/presentation/photo_evaluation_screen.dart';
 import 'package:dental_progress/features/photos/presentation/widgets/dental_frame_overlay.dart';
 
@@ -50,6 +54,50 @@ class _MockAuthRepository implements AuthRepository {
 
   @override
   Future<void> logout() async {}
+}
+
+class _MockPhotoRepository implements PhotoRepository {
+  @override
+  Future<void> deletePhoto(String photoId) async {}
+
+  @override
+  Future<List<PhotoModel>> getPatientPhotos(String patientId) async => [];
+
+  @override
+  Future<PhotoModel> getPhotoById(String photoId) async => throw UnimplementedError();
+
+  @override
+  Future<PhotoModel> updatePhoto(
+    String photoId, {
+    String? notes,
+    String? category,
+    DateTime? documentationDate,
+    String? filePath,
+    Uint8List? fileBytes,
+    String? fileName,
+  }) async {
+    return PhotoModel(
+      id: photoId,
+      patientId: 'p1',
+      cloudinaryPublicId: 'c1',
+      imageUrl: '',
+      category: category ?? 'Upper Occlusal',
+      documentationDate: documentationDate ?? DateTime(2026, 1, 10),
+      notes: notes ?? '',
+    );
+  }
+
+  @override
+  Future<PhotoModel> uploadPhoto({
+    required String patientId,
+    String? filePath,
+    Uint8List? fileBytes,
+    required String fileName,
+    String? category,
+    DateTime? documentationDate,
+    String? notes,
+  }) async =>
+      throw UnimplementedError();
 }
 
 void main() {
@@ -220,6 +268,88 @@ void main() {
     // Check PDF file signature "%PDF-"
     final header = String.fromCharCodes(bytes.take(5));
     expect(header, '%PDF-');
+  });
+
+  test('Validators reject digits/symbols in patientName and letters/excess digits in phone',
+      () {
+    expect(Validators.patientName('wijdjiw2'), isNotNull);
+    expect(Validators.patientName('Budi@123'), isNotNull);
+    expect(Validators.patientName('Alexander Chen'), isNull);
+    expect(Validators.patientName("Ma'ruf Amin"), isNull);
+
+    expect(Validators.phone('0812abc4567'), isNotNull);
+    expect(Validators.phone('12345'), isNotNull);
+    expect(Validators.phone('081234567890123456'), isNotNull);
+    expect(Validators.phone('081234567890'), isNull);
+    expect(Validators.phone('+1 555-019-2834'), isNull);
+  });
+
+  testWidgets('PhotoDetailScreen allows editing and saving clinical notes',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          photoRepositoryProvider.overrideWithValue(_MockPhotoRepository()),
+        ],
+        child: MaterialApp(
+          home: PhotoDetailScreen(
+            photo: samplePhotos.first,
+            patient: samplePatient,
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Edit Notes'));
+    await tester.tap(find.text('Edit Notes'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Save Notes'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField), 'Catatan klinis terbaru');
+    await tester.ensureVisible(find.text('Save Notes'));
+    await tester.tap(find.text('Save Notes'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Catatan klinis terbaru'), findsOneWidget);
+    expect(find.text('Photo notes updated successfully'), findsOneWidget);
+  });
+
+  testWidgets('PhotoComparisonScreen dark AppBar uses white iconTheme',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(_MockAuthRepository()),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => PhotoComparisonScreen(
+                        patient: samplePatient,
+                        photos: samplePhotos,
+                      ),
+                    ),
+                  );
+                },
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    final appBar = tester.widget<AppBar>(find.byType(AppBar));
+    expect(appBar.iconTheme?.color, Colors.white);
   });
 }
 

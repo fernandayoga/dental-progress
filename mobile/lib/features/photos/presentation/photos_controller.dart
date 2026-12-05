@@ -101,6 +101,9 @@ class PatientPhotosController extends StateNotifier<PatientPhotosState> {
     String? notes,
     String? category,
     DateTime? documentationDate,
+    String? filePath,
+    Uint8List? fileBytes,
+    String? fileName,
   }) async {
     try {
       final updated = await _repository.updatePhoto(
@@ -108,6 +111,9 @@ class PatientPhotosController extends StateNotifier<PatientPhotosState> {
         notes: notes,
         category: category,
         documentationDate: documentationDate,
+        filePath: filePath,
+        fileBytes: fileBytes,
+        fileName: fileName,
       );
       final list = state.photos.map((p) => p.id == photoId ? updated : p).toList();
       state = state.copyWith(photos: list);

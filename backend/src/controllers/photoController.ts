@@ -94,11 +94,16 @@ export const updatePhoto = async (
   try {
     const { id } = req.params;
     const { notes, category, documentationDate } = req.body;
+    const hostUrl = `${req.protocol}://${req.get('host')}`;
 
     const updated = await photoService.updatePhoto(id, {
       notes,
       category,
       documentationDate,
+      fileBuffer: req.file?.buffer,
+      originalName: req.file?.originalname,
+      mimeType: req.file?.mimetype,
+      hostUrl: req.file ? hostUrl : undefined,
     });
 
     if (!updated) {

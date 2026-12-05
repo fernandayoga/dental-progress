@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../../shared/widgets/app_button.dart';
+import '../../../shared/widgets/app_search_bar.dart';
+import '../../../shared/widgets/clinical_network_image.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
 import '../../../shared/widgets/error_state_view.dart';
 import '../../../shared/widgets/loading_view.dart';
 import '../../../shared/widgets/patient_avatar.dart';
 import '../../../shared/widgets/status_badge.dart';
+import '../../photos/domain/photo_model.dart';
 import '../../photos/presentation/photos_controller.dart';
 import 'patients_controller.dart';
 
@@ -24,6 +26,25 @@ class PatientDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _PatientDetailScreenState extends ConsumerState<PatientDetailScreen> {
+  final _photoSearchController = TextEditingController();
+  String _photoSearchQuery = '';
+
+  @override
+  void dispose() {
+    _photoSearchController.dispose();
+    super.dispose();
+  }
+
+  List<PhotoModel> _filterPhotos(List<PhotoModel> photos) {
+    final q = _photoSearchQuery.trim().toLowerCase();
+    if (q.isEmpty) return photos;
+    return photos.where((p) {
+      final dateStr = DateFormatter.format(p.documentationDate).toLowerCase();
+      return p.category.toLowerCase().contains(q) ||
+          p.notes.toLowerCase().contains(q) ||
+          dateStr.contains(q);
+    }).toList();
+  }
   Future<void> _handleDeletePatient(String patientName) async {
     final confirmed = await ConfirmDialog.show(
       context: context,
@@ -319,6 +340,17 @@ class _PatientDetailScreenState extends ConsumerState<PatientDetailScreen> {
                 ],
                 const SizedBox(height: AppDimensions.sm),
 
+                // Photo Search Bar (filter by category, date, or clinical notes)
+                if (photos.isNotEmpty) ...[
+                  AppSearchBar(
+                    controller: _photoSearchController,
+                    hint: 'Search photos by category, date, or notes...',
+                    onChanged: (val) => setState(() => _photoSearchQuery = val),
+                    onClear: () => setState(() => _photoSearchQuery = ''),
+                  ),
+                  const SizedBox(height: AppDimensions.sm),
+                ],
+
                 // Photo Gallery
                 if (photosState.isLoading && photos.isEmpty) ...[
                   const Padding(
@@ -377,97 +409,122 @@ class _PatientDetailScreenState extends ConsumerState<PatientDetailScreen> {
                     ),
                   ),
                 ] else ...[
-                  GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 10,
-                      mainAxisSpacing: 10,
-                      childAspectRatio: 0.82,
-                    ),
-                    itemCount: photos.length,
-                    itemBuilder: (context, index) {
-                      final photo = photos[index];
-                      return Container(
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: AppDimensions.roundedMd,
-                          border: Border.all(color: AppColors.border),
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: () {
-                            context.push(
-                              '/photos/${photo.id}',
-                              extra: {'photo': photo, 'patient': patient},
-                            ).then((_) {
-                              ref
-                                  .read(patientPhotosControllerProvider(widget.patientId).notifier)
-                                  .loadPhotos();
-                            });
-                          },
+                  Builder(
+                    builder: (context) {
+                      final filteredPhotos = _filterPhotos(photos);
+                      if (filteredPhotos.isEmpty) {
+                        return Container(
+                          padding: const EdgeInsets.all(AppDimensions.lg),
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius: AppDimensions.roundedMd,
+                            border: Border.all(color: AppColors.border),
+                          ),
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              // Photo preview
-                              Expanded(
-                                child: CachedNetworkImage(
-                                  imageUrl: photo.imageUrl,
-                                  fit: BoxFit.cover,
-                                  placeholder: (_, __) => Container(
-                                    color: AppColors.surfaceMuted,
-                                    child: const Center(
-                                      child: SizedBox(
-                                        width: 18,
-                                        height: 18,
-                                        child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
-                                      ),
-                                    ),
-                                  ),
-                                  errorWidget: (_, __, ___) => Container(
-                                    color: AppColors.surfaceMuted,
-                                    child: const Icon(
-                                      Icons.broken_image_outlined,
-                                      color: AppColors.textTertiary,
-                                    ),
-                                  ),
-                                ),
+                              const Icon(
+                                Icons.search_off_rounded,
+                                size: 28,
+                                color: AppColors.textTertiary,
                               ),
-                              // Metadata footer
-                              Padding(
-                                padding: const EdgeInsets.all(7.0),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        StatusBadge.category(photo.category),
-                                        Text(
-                                          DateFormatter.format(photo.documentationDate),
-                                          style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
-                                        ),
-                                      ],
-                                    ),
-                                    if (photo.notes.isNotEmpty) ...[
-                                      const SizedBox(height: 3),
-                                      Text(
-                                        photo.notes,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontSize: 10,
-                                          color: AppColors.textSecondary,
-                                        ),
-                                      ),
-                                    ],
-                                  ],
+                              const SizedBox(height: AppDimensions.sm),
+                              Text(
+                                'No photos match "$_photoSearchQuery"',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textPrimary,
                                 ),
+                                textAlign: TextAlign.center,
                               ),
                             ],
                           ),
+                        );
+                      }
+
+                      return GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 10,
+                          mainAxisSpacing: 10,
+                          childAspectRatio: 0.82,
                         ),
+                        itemCount: filteredPhotos.length,
+                        itemBuilder: (context, index) {
+                          final photo = filteredPhotos[index];
+                          return Material(
+                            color: AppColors.surface,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: AppDimensions.roundedMd,
+                              side: const BorderSide(color: AppColors.border),
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: () {
+                                context.push(
+                                  '/photos/${photo.id}',
+                                  extra: {'photo': photo, 'patient': patient},
+                                ).then((_) {
+                                  ref
+                                      .read(patientPhotosControllerProvider(widget.patientId).notifier)
+                                      .loadPhotos();
+                                });
+                              },
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  // Photo preview
+                                  Expanded(
+                                    child: Container(
+                                      color: AppColors.surfaceMuted,
+                                      child: ClinicalNetworkImage(
+                                        imageUrl: photo.imageUrl,
+                                        fit: BoxFit.cover,
+                                        cacheWidth: 600,
+                                      ),
+                                    ),
+                                  ),
+                                  // Metadata footer
+                                  Padding(
+                                    padding: const EdgeInsets.all(7.0),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Flexible(
+                                              child: StatusBadge.category(photo.category),
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              DateFormatter.format(photo.documentationDate),
+                                              style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
+                                            ),
+                                          ],
+                                        ),
+                                        if (photo.notes.isNotEmpty) ...[
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            photo.notes,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 10,
+                                              color: AppColors.textSecondary,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
                       );
                     },
                   ),

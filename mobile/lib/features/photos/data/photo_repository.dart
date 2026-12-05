@@ -23,6 +23,9 @@ abstract class PhotoRepository {
     String? notes,
     String? category,
     DateTime? documentationDate,
+    String? filePath,
+    Uint8List? fileBytes,
+    String? fileName,
   });
   Future<void> deletePhoto(String photoId);
 }
@@ -104,18 +107,44 @@ class PhotoRepositoryImpl implements PhotoRepository {
     String? notes,
     String? category,
     DateTime? documentationDate,
+    String? filePath,
+    Uint8List? fileBytes,
+    String? fileName,
   }) async {
     try {
-      final data = <String, dynamic>{};
-      if (notes != null) data['notes'] = notes.trim();
-      if (category != null) data['category'] = category.trim();
-      if (documentationDate != null) {
-        data['documentationDate'] = documentationDate.toIso8601String();
+      dynamic requestData;
+
+      if (fileBytes != null || filePath != null) {
+        final MultipartFile multipartFile = fileBytes != null
+            ? MultipartFile.fromBytes(
+                fileBytes,
+                filename: fileName ?? 'dental_photo.jpg',
+              )
+            : await MultipartFile.fromFile(
+                filePath!,
+                filename: fileName ?? 'dental_photo.jpg',
+              );
+
+        requestData = FormData.fromMap({
+          'photo': multipartFile,
+          if (notes != null) 'notes': notes.trim(),
+          if (category != null) 'category': category.trim(),
+          if (documentationDate != null)
+            'documentationDate': documentationDate.toIso8601String(),
+        });
+      } else {
+        final data = <String, dynamic>{};
+        if (notes != null) data['notes'] = notes.trim();
+        if (category != null) data['category'] = category.trim();
+        if (documentationDate != null) {
+          data['documentationDate'] = documentationDate.toIso8601String();
+        }
+        requestData = data;
       }
 
       final response = await _dio.patch(
         ApiEndpoints.photo(photoId),
-        data: data,
+        data: requestData,
       );
 
       return PhotoModel.fromJson(response.data['data']);

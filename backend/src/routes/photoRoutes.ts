@@ -5,6 +5,7 @@ import {
   deletePhoto,
 } from '../controllers/photoController.js';
 import { authenticateJwt } from '../middleware/authMiddleware.js';
+import { uploadSinglePhoto } from '../middleware/uploadMiddleware.js';
 
 const router = Router();
 
@@ -12,7 +13,7 @@ const router = Router();
 router.use(authenticateJwt);
 
 router.get('/:id', getPhotoById);
-router.patch('/:id', updatePhoto);
+router.patch('/:id', uploadSinglePhoto, updatePhoto);
 router.delete('/:id', deletePhoto);
 
 export default router;

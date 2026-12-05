@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_dimensions.dart';
 import '../../core/constants/app_typography.dart';
@@ -18,6 +19,7 @@ class AppTextField extends StatelessWidget {
   final VoidCallback? onTap;
   final void Function(String)? onChanged;
   final int? maxLength;
+  final List<TextInputFormatter>? inputFormatters;
 
   const AppTextField({
     super.key,
@@ -35,6 +37,7 @@ class AppTextField extends StatelessWidget {
     this.onTap,
     this.onChanged,
     this.maxLength,
+    this.inputFormatters,
   });
 
   @override
@@ -65,6 +68,7 @@ class AppTextField extends StatelessWidget {
           keyboardType: keyboardType,
           maxLines: maxLines,
           maxLength: maxLength,
+          inputFormatters: inputFormatters,
           readOnly: readOnly,
           onTap: onTap,
           onChanged: onChanged,

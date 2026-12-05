@@ -19,6 +19,10 @@ export interface UpdatePhotoDto {
   notes?: string;
   category?: string;
   documentationDate?: string | Date;
+  fileBuffer?: Buffer;
+  originalName?: string;
+  mimeType?: string;
+  hostUrl?: string;
 }
 
 export class PhotoService {
@@ -107,10 +111,15 @@ export class PhotoService {
   }
 
   /**
-   * Updates photo notes, category, or documentation date
+   * Updates photo notes, category, documentation date, or replaces the image file
    */
   async updatePhoto(photoId: string, dto: UpdatePhotoDto): Promise<IPhoto | null> {
     if (!mongoose.Types.ObjectId.isValid(photoId)) {
+      return null;
+    }
+
+    const existingPhoto = await Photo.findById(photoId);
+    if (!existingPhoto) {
       return null;
     }
 
@@ -121,10 +130,35 @@ export class PhotoService {
       updateData.documentationDate = new Date(dto.documentationDate);
     }
 
+    if (dto.fileBuffer && dto.originalName && dto.mimeType && dto.hostUrl) {
+      const patient = await Patient.findById(existingPhoto.patientId);
+      const uploadResult = await cloudinaryService.uploadPhoto(
+        dto.fileBuffer,
+        patient?.patientId || existingPhoto.patientId.toString(),
+        dto.originalName,
+        dto.mimeType,
+        dto.hostUrl
+      );
+      if (existingPhoto.cloudinaryPublicId) {
+        await cloudinaryService.deletePhoto(existingPhoto.cloudinaryPublicId);
+      }
+      updateData.cloudinaryPublicId = uploadResult.publicId;
+      updateData.imageUrl = uploadResult.secureUrl;
+    }
+
     const updated = await Photo.findByIdAndUpdate(photoId, updateData, {
       new: true,
       runValidators: true,
     });
+
+    if (updated && dto.documentationDate !== undefined) {
+      const latestPhoto = await Photo.findOne({ patientId: existingPhoto.patientId }).sort({
+        documentationDate: -1,
+      });
+      await Patient.findByIdAndUpdate(existingPhoto.patientId, {
+        latestDocumentationDate: latestPhoto?.documentationDate || updated.documentationDate,
+      });
+    }
 
     return updated;
   }
