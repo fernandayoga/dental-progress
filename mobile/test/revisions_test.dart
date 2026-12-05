@@ -278,9 +278,11 @@ void main() {
     expect(Validators.patientName("Ma'ruf Amin"), isNull);
 
     expect(Validators.phone('0812abc4567'), isNotNull);
-    expect(Validators.phone('12345'), isNotNull);
-    expect(Validators.phone('081234567890123456'), isNotNull);
+    expect(Validators.phone('081'), isNotNull);
+    expect(Validators.phone('123456789'), isNotNull);
+    expect(Validators.phone('0812345678901234567890123'), isNotNull);
     expect(Validators.phone('081234567890'), isNull);
+    expect(Validators.phone('0224424232'), isNull);
     expect(Validators.phone('+1 555-019-2834'), isNull);
   });
 

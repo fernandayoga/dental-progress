@@ -84,8 +84,8 @@ function validatePhoneField(phone: unknown): string | null {
     return 'Phone number can only contain digits (0-9).';
   }
   const digitsOnly = trimmed.replace(/[^0-9]/g, '');
-  if (digitsOnly.length < 8 || digitsOnly.length > 15) {
-    return 'Phone number must be between 8 and 15 digits.';
+  if (digitsOnly.length < 10 || digitsOnly.length > 15) {
+    return 'Phone number must be between 10 and 15 digits.';
   }
   return null;
 }

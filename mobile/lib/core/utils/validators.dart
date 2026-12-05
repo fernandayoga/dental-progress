@@ -57,8 +57,8 @@ class Validators {
       return 'Phone number can only contain digits (0-9)';
     }
     final digitsOnly = trimmed.replaceAll(RegExp(r'[^0-9]'), '');
-    if (digitsOnly.length < 8 || digitsOnly.length > 15) {
-      return 'Phone number must be between 8 and 15 digits';
+    if (digitsOnly.length < 10 || digitsOnly.length > 15) {
+      return 'Phone number must be between 10 and 15 digits';
     }
     return null;
   }

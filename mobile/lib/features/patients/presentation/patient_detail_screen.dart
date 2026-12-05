@@ -209,21 +209,30 @@ class _PatientDetailScreenState extends ConsumerState<PatientDetailScreen> {
                               children: [
                                 const Icon(Icons.cake_outlined, size: 14, color: AppColors.textSecondary),
                                 const SizedBox(width: 6),
-                                Text(
-                                  '${DateFormatter.format(patient.dateOfBirth)} (${DateFormatter.calculateAge(patient.dateOfBirth)})',
-                                  style: const TextStyle(fontSize: 12, color: AppColors.textPrimary, fontWeight: FontWeight.w500),
+                                Expanded(
+                                  child: Text(
+                                    '${DateFormatter.format(patient.dateOfBirth)} (${DateFormatter.calculateAge(patient.dateOfBirth)})',
+                                    style: const TextStyle(fontSize: 12, color: AppColors.textPrimary, fontWeight: FontWeight.w500),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
                               ],
                             ),
                           ),
+                          const SizedBox(width: 8),
                           Expanded(
                             child: Row(
                               children: [
                                 const Icon(Icons.phone_outlined, size: 14, color: AppColors.textSecondary),
                                 const SizedBox(width: 6),
-                                Text(
-                                  patient.phone,
-                                  style: const TextStyle(fontSize: 12, color: AppColors.textPrimary, fontWeight: FontWeight.w500),
+                                Expanded(
+                                  child: Text(
+                                    patient.phone,
+                                    style: const TextStyle(fontSize: 12, color: AppColors.textPrimary, fontWeight: FontWeight.w500),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
                               ],
                             ),
