@@ -281,12 +281,12 @@ class _AddEditPatientScreenState extends ConsumerState<AddEditPatientScreen> {
                     // Phone Number
                     AppTextField(
                       label: 'Phone Number',
-                      hint: 'e.g. 081234567890 (8-15 digits)',
+                      hint: 'e.g. 081234567890 (10-15 digits)',
                       controller: _phoneController,
                       keyboardType: TextInputType.phone,
                       validator: Validators.phone,
                       isRequired: true,
-                      maxLength: 16,
+                      maxLength: 30,
                       inputFormatters: [
                         FilteringTextInputFormatter.allow(RegExp(r'[0-9+\-\s]')),
                       ],
