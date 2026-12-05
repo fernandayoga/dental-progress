@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
@@ -200,8 +201,12 @@ class _AddEditPatientScreenState extends ConsumerState<AddEditPatientScreen> {
                       label: 'Full Name',
                       hint: 'e.g. Eleanor Vance',
                       controller: _nameController,
-                      validator: (val) => Validators.required(val, 'Patient name'),
+                      validator: Validators.patientName,
                       isRequired: true,
+                      maxLength: 100,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(RegExp(r"[a-zA-Z\s.'-]")),
+                      ],
                       prefixIcon: const Icon(Icons.person_outline_rounded, size: 18, color: AppColors.textSecondary),
                     ),
                     const SizedBox(height: AppDimensions.md),
@@ -276,11 +281,15 @@ class _AddEditPatientScreenState extends ConsumerState<AddEditPatientScreen> {
                     // Phone Number
                     AppTextField(
                       label: 'Phone Number',
-                      hint: 'e.g. +1 555-019-2834',
+                      hint: 'e.g. 081234567890 (8-15 digits)',
                       controller: _phoneController,
                       keyboardType: TextInputType.phone,
                       validator: Validators.phone,
                       isRequired: true,
+                      maxLength: 16,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(RegExp(r'[0-9+\-\s]')),
+                      ],
                       prefixIcon: const Icon(Icons.phone_outlined, size: 18, color: AppColors.textSecondary),
                     ),
                     const SizedBox(height: AppDimensions.md),

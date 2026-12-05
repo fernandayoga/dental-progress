@@ -1,5 +1,4 @@
 import 'dart:typed_data';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:printing/printing.dart';
@@ -8,6 +7,7 @@ import '../../../core/constants/app_dimensions.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_text_field.dart';
+import '../../../shared/widgets/clinical_network_image.dart';
 import '../../../shared/widgets/patient_avatar.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../auth/presentation/auth_controller.dart';
@@ -344,27 +344,11 @@ class _PhotoEvaluationScreenState extends ConsumerState<PhotoEvaluationScreen> {
                                 children: [
                                   Container(
                                     color: AppColors.surfaceMuted,
-                                    child: photo.imageUrl.isEmpty
-                                        ? const Icon(
-                                            Icons.image_outlined,
-                                            color: AppColors.textTertiary,
-                                            size: 32,
-                                          )
-                                        : CachedNetworkImage(
-                                            imageUrl: photo.imageUrl,
-                                            fit: BoxFit.cover,
-                                            placeholder: (_, __) => const Center(
-                                              child: CircularProgressIndicator(
-                                                strokeWidth: 2,
-                                                color: AppColors.primary,
-                                              ),
-                                            ),
-                                            errorWidget: (_, __, ___) =>
-                                                const Icon(
-                                              Icons.broken_image_outlined,
-                                              color: AppColors.textTertiary,
-                                            ),
-                                          ),
+                                    child: ClinicalNetworkImage(
+                                      imageUrl: photo.imageUrl,
+                                      fit: BoxFit.cover,
+                                      cacheWidth: 600,
+                                    ),
                                   ),
                                   // Selection Order Badge
                                   Positioned(

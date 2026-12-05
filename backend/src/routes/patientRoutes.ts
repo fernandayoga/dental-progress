@@ -11,7 +11,7 @@ import {
   getPatientPhotos,
 } from '../controllers/photoController.js';
 import { authenticateJwt } from '../middleware/authMiddleware.js';
-import { validatePatient } from '../middleware/validate.js';
+import { validatePatient, validatePatientUpdate } from '../middleware/validate.js';
 import { uploadSinglePhoto } from '../middleware/uploadMiddleware.js';
 
 const router = Router();
@@ -22,7 +22,7 @@ router.use(authenticateJwt);
 router.get('/', getPatients);
 router.get('/:id', getPatientById);
 router.post('/', validatePatient, createPatient);
-router.patch('/:id', updatePatient);
+router.patch('/:id', validatePatientUpdate, updatePatient);
 router.delete('/:id', deletePatient);
 
 // Nested routes for patient photos (as specified in REST API specifications)
